@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Data: PDFs are downloaded by scripts/download_corpus.py, never committed
+data/*
+!data/.gitkeep
+evaluation/results/*.json
+
+.idea/
+.vscode/
