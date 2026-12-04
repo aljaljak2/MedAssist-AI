@@ -5,6 +5,7 @@ DOI. Fields that cannot be established stay ``None``; nothing is guessed.
 """
 
 import re
+import urllib.parse
 from dataclasses import dataclass, field, replace
 
 import httpx
@@ -14,7 +15,8 @@ from app.ingestion.pdf_parser import PageText
 
 log = get_logger(__name__)
 
-DOI_PATTERN = re.compile(r"\b(10\.\d{4,9}/[^\s\"<>,;]+)", re.IGNORECASE)
+# Control characters are excluded: some PDFs embed them right after the DOI.
+DOI_PATTERN = re.compile(r"\b(10\.\d{4,9}/[^\s\"<>,;\x00-\x1f\x7f]+)", re.IGNORECASE)
 _JUNK_VALUES = {"untitled", "unknown", "none", "anonymous", "microsoft word", "title"}
 CROSSREF_URL = "https://api.crossref.org/works/{doi}"
 
@@ -87,10 +89,11 @@ async def enrich_from_crossref(
     if not meta.doi:
         return meta
     try:
-        response = await client.get(CROSSREF_URL.format(doi=meta.doi), timeout=timeout_s)
+        url = CROSSREF_URL.format(doi=urllib.parse.quote(meta.doi, safe="/"))
+        response = await client.get(url, timeout=timeout_s)
         response.raise_for_status()
         remote = _crossref_to_metadata(response.json()["message"])
-    except (httpx.HTTPError, KeyError, ValueError) as exc:
+    except Exception as exc:  # enrichment is optional: never fail ingestion because of it
         log.warning("crossref_lookup_failed", doi=meta.doi, error=str(exc))
         return meta
     return replace(
