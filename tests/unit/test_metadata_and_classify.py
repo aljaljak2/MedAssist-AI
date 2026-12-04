@@ -15,6 +15,9 @@ def test_find_doi_strips_trailing_punctuation() -> None:
         find_doi("see https://doi.org/10.1186/s12933-021-01366-8.") == "10.1186/s12933-021-01366-8"
     )
     assert find_doi("no identifier here") is None
+    assert find_doi("DOI: 10.1161/HYPERTENSIONAHA.121.18192\x08 next") == (
+        "10.1161/hypertensionaha.121.18192"
+    )
 
 
 def test_junk_embedded_metadata_is_ignored_not_invented() -> None:
@@ -51,6 +54,15 @@ async def test_crossref_enrichment_fills_fields() -> None:
     assert meta.authors == ["Thomas Karagiannis", "A B"]
     assert meta.year == 2022
     assert meta.journal == "Diabetologia"
+
+
+async def test_crossref_transport_error_keeps_local_metadata() -> None:
+    def boom(request: httpx.Request) -> httpx.Response:
+        raise httpx.InvalidURL("bad url")
+
+    original = DocumentMetadata(title="Local", doi="10.1/x")
+    async with httpx.AsyncClient(transport=httpx.MockTransport(boom)) as client:
+        assert await enrich_from_crossref(original, client) == original
 
 
 async def test_crossref_failure_keeps_local_metadata() -> None:

@@ -41,14 +41,16 @@ class Settings(BaseSettings):
     llm_timeout_s: float = 60.0
 
     # --- Embeddings / reranking (local, CPU, via fastembed) ---
-    dense_model: str = "BAAI/bge-small-en-v1.5"
+    dense_model: str = "BAAI/bge-base-en-v1.5"
     sparse_model: str = "Qdrant/bm25"
-    reranker_model: str = "BAAI/bge-reranker-base"
-    embedding_cache_dir: Path | None = None
+    reranker_model: str = "Xenova/ms-marco-MiniLM-L-12-v2"
+    embedding_cache_dir: Path | None = Path("data/models")
+    crossref_enabled: bool = True
 
     # --- Chunking ---
     chunk_size_tokens: int = 350
     chunk_overlap_tokens: int = 50
+    ingestion_concurrency: int = Field(default=1, ge=1, le=8)
 
     # --- Retrieval ---
     retrieval_mode: RetrievalMode = RetrievalMode.HYBRID_RERANK
