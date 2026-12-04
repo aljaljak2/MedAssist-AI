@@ -5,7 +5,7 @@ from fastapi import FastAPI
 
 from app.api.container import Services, build_services
 from app.api.errors import register_error_handlers
-from app.api.routes import documents, health
+from app.api.routes import documents, health, search
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 
@@ -38,6 +38,7 @@ def create_app(
     register_error_handlers(app)
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(documents.router, prefix=API_PREFIX)
+    app.include_router(search.router, prefix=API_PREFIX)
     return app
 
 

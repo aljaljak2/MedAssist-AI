@@ -7,8 +7,10 @@ That keeps retrieval tests meaningful instead of returning arbitrary order.
 import hashlib
 import math
 import re
+from dataclasses import replace
 
 from app.retrieval.embeddings import SparseVector
+from app.retrieval.models import RetrievedChunk
 
 _WORD = re.compile(r"[a-z0-9]+")
 
@@ -51,3 +53,15 @@ class FakeSparse:
 
     def embed_query(self, text: str) -> SparseVector:
         return self._embed(text)
+
+
+class FakeReranker:
+    """Scores by the share of query words present in the passage (a crude cross-encoder)."""
+
+    def rerank(self, query: str, candidates: list[RetrievedChunk]) -> list[RetrievedChunk]:
+        q = set(_tokens(query))
+        rescored = [
+            replace(c, score=len(q & set(_tokens(c.chunk.text))) / (len(q) or 1))
+            for c in candidates
+        ]
+        return sorted(rescored, key=lambda c: c.score, reverse=True)
