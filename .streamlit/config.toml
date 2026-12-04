@@ -1,0 +1,11 @@
+# Palette: primary #176B6B, dark #193238, accent #DCEFF1, muted #5E7477
+[theme]
+base = "light"
+primaryColor = "#176B6B"
+backgroundColor = "#F6FAFA"
+secondaryBackgroundColor = "#DCEFF1"
+textColor = "#193238"
+font = "sans serif"
+
+[client]
+toolbarMode = "minimal"

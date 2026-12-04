@@ -1,0 +1,62 @@
+"""Application configuration loaded from environment variables (and an optional .env file)."""
+
+from enum import StrEnum
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class RetrievalMode(StrEnum):
+    """Retrieval strategies, selectable per request and compared in the evaluation."""
+
+    SEMANTIC = "semantic"
+    HYBRID = "hybrid"
+    HYBRID_RERANK = "hybrid_rerank"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    # --- App ---
+    app_name: str = "MedAssist AI"
+    environment: str = "development"
+    log_level: str = "INFO"
+    log_json: bool = False
+
+    # --- Storage ---
+    database_url: str = "postgresql+asyncpg://medassist:medassist@localhost:5432/medassist"
+    qdrant_url: str = "http://localhost:6333"
+    qdrant_collection: str = "medassist_chunks"
+    upload_dir: Path = Path("data/uploads")
+    max_upload_mb: int = 30
+
+    # --- LLM (any OpenAI-compatible API: Groq, Ollama, OpenAI, ...) ---
+    llm_base_url: str = "https://api.groq.com/openai/v1"
+    llm_api_key: SecretStr = SecretStr("")
+    llm_model: str = "llama-3.3-70b-versatile"
+    llm_temperature: float = 0.0
+    llm_max_tokens: int = 1200
+    llm_timeout_s: float = 60.0
+
+    # --- Embeddings / reranking (local, CPU, via fastembed) ---
+    dense_model: str = "BAAI/bge-small-en-v1.5"
+    sparse_model: str = "Qdrant/bm25"
+    reranker_model: str = "BAAI/bge-reranker-base"
+    embedding_cache_dir: Path | None = None
+
+    # --- Chunking ---
+    chunk_size_tokens: int = 350
+    chunk_overlap_tokens: int = 50
+
+    # --- Retrieval ---
+    retrieval_mode: RetrievalMode = RetrievalMode.HYBRID_RERANK
+    top_k: int = Field(default=6, ge=1, le=30)
+    candidate_k: int = Field(default=30, ge=1, le=100)
+    min_relevance_score: float = 0.0
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

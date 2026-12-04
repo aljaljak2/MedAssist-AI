@@ -1,0 +1,13 @@
+[
+  {"pmcid": "PMC8654104", "doi": "10.1161/hypertensionaha.121.18192", "year": 2022, "category": "clinical_guideline", "filename": "who_2022_hypertension_pharmacological_treatment.pdf"},
+  {"pmcid": "PMC7021657", "doi": "10.1002/clc.23303", "year": 2020, "category": "research_paper", "filename": "hypertension_older_adults_2020.pdf"},
+  {"pmcid": "PMC9239955", "doi": "10.1007/s11906-022-01183-8", "year": 2022, "category": "research_paper", "filename": "hypertension_sex_differences_2022.pdf"},
+  {"pmcid": "PMC7148553", "doi": "10.2196/17776", "year": 2020, "category": "systematic_review", "filename": "hypertension_mhealth_self_management_2020.pdf"},
+  {"pmcid": "PMC11445387", "doi": "10.1038/s41392-024-01951-9", "year": 2024, "category": "research_paper", "filename": "t2dm_adults_pathogenesis_prevention_therapy_2024.pdf"},
+  {"pmcid": "PMC7145895", "doi": "10.3389/fendo.2020.00178", "year": 2020, "category": "research_paper", "filename": "glp1_vs_dpp4_head_to_head_2020.pdf"},
+  {"pmcid": "PMC8442438", "doi": "10.1186/s12933-021-01366-8", "year": 2021, "category": "systematic_review", "filename": "glp1ra_cardiorenal_cvot_meta_analysis_2021.pdf"},
+  {"pmcid": "PMC9112245", "doi": "10.1007/s00125-022-05715-4", "year": 2022, "category": "systematic_review", "filename": "tirzepatide_t2d_meta_analysis_2022.pdf"},
+  {"pmcid": "PMC10954850", "doi": "10.1007/s00125-024-06107-6", "year": 2024, "category": "systematic_review", "filename": "cgm_t2d_meta_analysis_2024.pdf"},
+  {"pmcid": "PMC9107726", "doi": "10.1186/s12933-022-01516-6", "year": 2022, "category": "research_paper", "filename": "cvd_in_t2dm_personalized_management_2022.pdf"},
+  {"pmcid": "PMC7801294", "doi": "10.1007/s00125-020-05319-w", "year": 2021, "category": "systematic_review", "filename": "t2dm_age_at_diagnosis_outcomes_2021.pdf"}
+]
