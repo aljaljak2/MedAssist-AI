@@ -35,7 +35,7 @@ services:
     ports: ["8000:8000"]
     volumes:
       - uploads:/app/data/uploads
-      - models:/models
+      - ./data/models:/models
     depends_on:
       postgres: { condition: service_healthy }
       qdrant: { condition: service_healthy }
@@ -59,4 +59,3 @@ volumes:
   postgres_data:
   qdrant_data:
   uploads:
-  models:
