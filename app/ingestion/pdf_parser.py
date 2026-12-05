@@ -62,7 +62,9 @@ def parse_pdf(data: bytes) -> ParsedPDF:
         if doc.page_count == 0:
             raise EmptyPDFError("PDF has no pages.")
 
-        pages = [PageText(number=i + 1, text=_page_text(page)) for i, page in enumerate(doc)]
+        pages = [
+            PageText(number=i + 1, text=_page_text(doc.load_page(i))) for i in range(doc.page_count)
+        ]
         metadata = {k: v.strip() for k, v in (doc.metadata or {}).items() if v and v.strip()}
 
     total_chars = sum(len(p.text.strip()) for p in pages)

@@ -90,12 +90,12 @@ class QdrantVectorStore:
             await self.client.upsert(self.collection, points=points[start : start + batch_size])
 
     async def delete_document(self, document_id: str) -> None:
-        await self.client.delete(
-            self.collection,
-            points_selector=models.FilterSelector(
-                filter=build_filter(SearchFilters(document_ids=[document_id]))
-            ),
-        )
+        # Never None: a non-empty document filter always builds a condition. Checked explicitly
+        # because a None filter here would delete every point in the collection.
+        flt = build_filter(SearchFilters(document_ids=[document_id]))
+        if flt is None:
+            raise ValueError("Refusing to delete without a document filter")
+        await self.client.delete(self.collection, points_selector=models.FilterSelector(filter=flt))
 
     async def count(self, document_id: str | None = None) -> int:
         flt = build_filter(SearchFilters(document_ids=[document_id])) if document_id else None
