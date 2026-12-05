@@ -26,7 +26,8 @@ behind interfaces, so each part is testable and swappable.
 ## Architecture
 
 ```mermaid
-flowchart LR
+%%{init: {"themeVariables": {"fontSize": "20px"}, "flowchart": {"padding": 18, "nodeSpacing": 40, "rankSpacing": 55}}}%%
+flowchart TB
     UI["Streamlit UI<br/>Ask · Library · Evaluation"] -->|HTTP| API["FastAPI<br/>/api/v1"]
 
     subgraph ingest["Ingestion (background task)"]
