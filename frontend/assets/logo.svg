@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="236" height="40" viewBox="0 0 236 40" role="img" aria-label="MedAssist AI">
+  <rect x="2" y="2" width="36" height="36" rx="10" fill="#176B6B"/>
+  <path d="M13 10h10l5 5v15a2 2 0 0 1-2 2H13a2 2 0 0 1-2-2V12a2 2 0 0 1 2-2z" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M15 22.5l3.2 3.2 6-6.4" fill="none" stroke="#DCEFF1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="50" y="27" font-family="Manrope, 'Segoe UI', Arial, sans-serif" font-size="19" font-weight="800" fill="#193238" letter-spacing="-0.3">MedAssist<tspan fill="#176B6B"> AI</tspan></text>
+</svg>

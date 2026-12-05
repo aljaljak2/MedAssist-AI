@@ -3,7 +3,8 @@
 .env
 data
 tests
-evaluation
+evaluation/results/*.json
+!evaluation/results/latest.json
 **/__pycache__
 .pytest_cache
 .ruff_cache

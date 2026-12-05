@@ -49,3 +49,8 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 filterwarnings = ["ignore:Payload indexes have no effect:UserWarning"]
 markers = ["integration: tests that use the FastAPI app with in-memory backends"]
+
+[[tool.mypy.overrides]]
+# pandas ships without type stubs; the UI only uses it to build display tables.
+module = ["pandas", "pandas.*"]
+ignore_missing_imports = true

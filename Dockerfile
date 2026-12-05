@@ -19,6 +19,8 @@ RUN uv sync --frozen --no-dev --group ui --no-install-project
 COPY app ./app
 COPY frontend ./frontend
 COPY scripts ./scripts
+COPY evaluation ./evaluation
+COPY .streamlit ./.streamlit
 
 RUN useradd --create-home --uid 1000 medassist \
     && mkdir -p /app/data/uploads /models \

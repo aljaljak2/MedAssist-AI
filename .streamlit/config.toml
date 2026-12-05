@@ -1,11 +1,27 @@
 # Palette: primary #176B6B, dark #193238, accent #DCEFF1, muted #5E7477
+# Fonts: Manrope (UI, headings) + Source Serif 4 (answer text, loaded in frontend/theme.py)
 [theme]
 base = "light"
 primaryColor = "#176B6B"
 backgroundColor = "#F6FAFA"
 secondaryBackgroundColor = "#DCEFF1"
 textColor = "#193238"
-font = "sans serif"
+linkColor = "#176B6B"
+borderColor = "#D3E3E5"
+showWidgetBorder = true
+showSidebarBorder = false
+baseRadius = "0.75rem"
+buttonRadius = "0.6rem"
+font = "Manrope:https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap, sans-serif"
+headingFont = "Manrope:https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap, sans-serif"
+headingFontWeights = [700, 700, 600]
+
+[server]
+# Matches the API limit (MAX_UPLOAD_MB=30), so oversized files are stopped in the browser.
+maxUploadSize = 30
 
 [client]
 toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
