@@ -101,6 +101,18 @@ class QdrantVectorStore:
         flt = build_filter(SearchFilters(document_ids=[document_id])) if document_id else None
         return (await self.client.count(self.collection, count_filter=flt, exact=True)).count
 
+    async def scroll_all(self, batch_size: int = 256) -> list[ChunkRecord]:
+        """Every stored chunk (payload only). Used by evaluation to validate gold evidence."""
+        chunks: list[ChunkRecord] = []
+        offset: models.ExtendedPointId | None = None
+        while True:
+            points, offset = await self.client.scroll(
+                self.collection, limit=batch_size, offset=offset, with_payload=True
+            )
+            chunks.extend(ChunkRecord(**(p.payload or {})) for p in points)
+            if offset is None:
+                return chunks
+
     async def search_dense(
         self, vector: list[float], limit: int, filters: SearchFilters | None = None
     ) -> list[RetrievedChunk]:

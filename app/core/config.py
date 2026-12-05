@@ -57,8 +57,9 @@ class Settings(BaseSettings):
     top_k: int = Field(default=6, ge=1, le=30)
     candidate_k: int = Field(default=20, ge=1, le=100)
     # Cross-encoder score below which a passage is not shown to the LLM (hybrid_rerank only).
-    # None disables the gate; the answer is still withheld if the model cannot cite anything.
-    min_rerank_score: float | None = None
+    # -4.0 comes from the gate sweep in evaluation/results/latest.md; None disables the gate.
+    # The answer is still withheld if the model cannot cite anything.
+    min_rerank_score: float | None = -4.0
 
 
 @lru_cache

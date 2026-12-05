@@ -47,4 +47,48 @@ without at least one valid citation are withheld rather than returned unsupporte
 
 Full stack in containers: `docker compose up --build` (API on :8000, UI on :8501).
 
-_Work in progress: architecture, evaluation results and API examples will follow._
+## Evaluation
+
+30 answerable questions over all 10 corpus documents (one spans two documents) plus 6
+out-of-scope questions, with gold evidence strings checked against the index before every run
+([`evaluation/questions.json`](evaluation/questions.json)). A retrieved passage counts as
+relevant only if it is from a gold document **and** contains gold evidence, so the scores are
+passage-level. Full report: [`evaluation/results/latest.md`](evaluation/results/latest.md).
+
+| Retrieval mode | Hit@1 | Hit@5 | MRR | p50 latency (CPU) |
+|---|---:|---:|---:|---:|
+| `semantic` (dense) | 43.3% | 86.7% | 0.618 | 25 ms |
+| `hybrid` (dense + BM25, RRF) | 60.0% | **96.7%** | 0.742 | 26 ms |
+| `hybrid_rerank` (+ cross-encoder) | **63.3%** | 90.0% | **0.744** | 2.5 s |
+
+End to end (`hybrid_rerank`, `gpt-oss-120b`): **100%** of answerable questions answered,
+**100%** of out-of-scope questions refused (5 of 6 by the relevance gate before any LLM call),
+**96.7%** of expected key facts present, **99.2%** of citations point to a gold document,
+p50 latency 4.0 s.
+
+What the evaluation showed:
+
+- **Hybrid search is the biggest win**: BM25 catches exact terms (drug names, trial acronyms,
+  numbers) that dense embeddings blur, lifting MRR from 0.62 to 0.74 at no latency cost.
+- **The general-domain reranker helps the top result but not recall**, and costs ~2.5 s on CPU.
+  Its scores are still valuable as a calibrated relevance gate (`MIN_RERANK_SCORE=-4`, chosen
+  from a threshold sweep with no in-scope loss on this set).
+- **Remaining failures come from retrieval, and show up as unfaithful citations.** For
+  `t2d-heart-failure` the right passage was not retrieved; the model answered correctly
+  (SGLT2 inhibitors) but cited a passage making that claim about CKD. Fact checks alone would
+  miss this, so the report flags every answer whose citations contain no gold evidence.
+- **The eval caught a real bug**: gpt-oss sometimes cites in its native `【1†L9-L12】` format,
+  which the citation parser originally ignored, so correct answers were being withheld.
+
+Reproduce (needs the ingested corpus; generation takes ~20 min on the Groq free tier):
+
+```bash
+uv run python scripts/evaluate.py                # retrieval + gate sweep, no LLM calls
+uv run python scripts/evaluate.py --generation   # + end-to-end answers
+```
+
+Limitations: 30 questions written by the developer from the corpus, so absolute numbers are
+optimistic and differences between modes of a few points are within noise. Fact recall is a
+string check, not a judgment of correctness.
+
+_Work in progress: architecture diagram, UI and Docker instructions will follow._

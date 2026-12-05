@@ -16,7 +16,8 @@ using ONLY the numbered source passages provided in the user message.
 
 Rules:
 1. Every factual sentence must end with one or more citations to the passages that support \
-it, written as [n] or [n][m], using only the passage numbers given.
+it, using only the passage numbers given, in plain square brackets: "HbA1c fell by 0.3% [2]." \
+or "... [1][3]." Do not use any other citation style.
 2. Do not use outside knowledge. If the passages do not contain enough information to answer, \
 reply with exactly {INSUFFICIENT_EVIDENCE} and nothing else.
 3. If the passages only partly answer the question, answer the supported part and state \

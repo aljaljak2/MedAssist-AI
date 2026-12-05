@@ -12,6 +12,11 @@ from app.retrieval.models import RetrievedChunk
 
 # Matches [3], [3, 4], [3,4,5] and [3-5].
 _MARKER = re.compile(r"\[(\d+(?:\s*[-,]\s*\d+)*)\]")
+# gpt-oss models are trained on a browsing format and often cite with lenticular brackets,
+# e.g. 【1†L9-L12】 or 【1】, despite instructions; rewrite those to [1] before resolution.
+_FULLWIDTH_MARKER = re.compile(
+    "\u3010\\s*(\\d+(?:\\s*[-,]\\s*\\d+)*)\\s*(?:\u2020[^\u3011]*)?\u3011"
+)
 _SPACE_BEFORE_PUNCT = re.compile(r"\s+([.,;:])")
 
 
@@ -58,6 +63,7 @@ def resolve_citations(text: str, sources: list[RetrievedChunk]) -> ResolvedAnswe
                 shown.append(display)
         return "".join(f"[{d}]" for d in shown)
 
+    text = _FULLWIDTH_MARKER.sub(r"[\1]", text)
     rewritten = _MARKER.sub(replace, text)
     rewritten = _SPACE_BEFORE_PUNCT.sub(r"\1", rewritten).strip()
     citations = [
