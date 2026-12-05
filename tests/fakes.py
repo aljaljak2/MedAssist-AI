@@ -9,6 +9,7 @@ import math
 import re
 from dataclasses import replace
 
+from app.generation.llm import ChatMessage, LLMCompletion, LLMError
 from app.retrieval.embeddings import SparseVector
 from app.retrieval.models import RetrievedChunk
 
@@ -65,3 +66,25 @@ class FakeReranker:
             for c in candidates
         ]
         return sorted(rescored, key=lambda c: c.score, reverse=True)
+
+
+class FakeLLM:
+    """Returns a scripted reply (default: cites passage [1]) and records the prompts it saw."""
+
+    model = "fake-llm"
+
+    def __init__(
+        self, reply: str = "First-line agents include thiazide-like diuretics [1]."
+    ) -> None:
+        self.reply = reply
+        self.fail = False
+        self.calls: list[list[ChatMessage]] = []
+
+    async def complete(self, messages: list[ChatMessage]) -> LLMCompletion:
+        self.calls.append(messages)
+        if self.fail:
+            raise LLMError("The language model request failed.")
+        return LLMCompletion(text=self.reply, model=self.model)
+
+    async def close(self) -> None:
+        pass

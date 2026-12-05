@@ -10,7 +10,7 @@ from app.api.container import Services, assemble_services
 from app.core.config import Settings
 from app.db.session import create_engine
 from app.main import create_app
-from tests.fakes import FakeDense, FakeReranker, FakeSparse
+from tests.fakes import FakeDense, FakeLLM, FakeReranker, FakeSparse
 
 
 @pytest.fixture
@@ -38,6 +38,7 @@ async def build_test_services(settings: Settings) -> Services:
         dense=FakeDense(),
         sparse=FakeSparse(),
         reranker=FakeReranker(),
+        llm=FakeLLM(),
         http_client=None,
     )
 
