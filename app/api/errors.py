@@ -33,6 +33,16 @@ class ConflictError(AppError):
     code = "conflict"
 
 
+class ForbiddenError(AppError):
+    status_code = 403
+    code = "forbidden"
+
+
+class RateLimitedError(AppError):
+    status_code = 429
+    code = "rate_limited"
+
+
 class InvalidInputError(AppError):
     status_code = 422
     code = "invalid_input"

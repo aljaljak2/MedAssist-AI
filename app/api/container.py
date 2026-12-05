@@ -10,6 +10,7 @@ import httpx
 from qdrant_client import AsyncQdrantClient
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from app.api.demo import DemoLimits
 from app.core.config import Settings
 from app.db.session import create_engine, create_session_factory, init_db
 from app.generation.answer_service import AnswerService
@@ -41,6 +42,7 @@ class Services:
     answer_service: AnswerService
     pipeline: IngestionPipeline
     http_client: httpx.AsyncClient | None
+    limits: DemoLimits
 
     async def close(self) -> None:
         await self.llm.close()
@@ -84,6 +86,7 @@ async def assemble_services(
         answer_service=answer_service,
         pipeline=pipeline,
         http_client=http_client,
+        limits=DemoLimits.from_settings(settings),
     )
 
 

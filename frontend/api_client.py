@@ -2,6 +2,7 @@
 client of the public API, exactly as it runs in Docker."""
 
 import os
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -23,10 +24,15 @@ class ApiError(Exception):
 class ApiClient:
     base_url: str = os.environ.get("API_URL", DEFAULT_API_URL)
     timeout_s: float = 120.0
+    # Extra headers per request, e.g. the visitor's IP for the public demo's rate limits.
+    headers_provider: Callable[[], dict[str, str]] | None = None
 
     def _request(self, method: str, path: str, **kwargs: Any) -> Any:
+        headers = self.headers_provider() if self.headers_provider else {}
         try:
-            with httpx.Client(base_url=self.base_url, timeout=self.timeout_s) as client:
+            with httpx.Client(
+                base_url=self.base_url, timeout=self.timeout_s, headers=headers
+            ) as client:
                 response = client.request(method, path, **kwargs)
         except httpx.TimeoutException as exc:
             raise ApiError("The API took too long to respond. Please try again.") from exc
@@ -40,6 +46,9 @@ class ApiClient:
 
     def health(self) -> dict:
         return self._request("GET", "/health")
+
+    def config(self) -> dict:
+        return self._request("GET", "/config")
 
     def ask(
         self,

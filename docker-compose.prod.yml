@@ -1,0 +1,41 @@
+# Production overrides for the public demo; see docs/DEPLOY.md.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Only Caddy is published (80/443, automatic HTTPS). Postgres, Qdrant, the API and the UI are
+# reachable only inside the Compose network.
+services:
+  postgres:
+    ports: !reset []
+
+  qdrant:
+    ports: !reset []
+
+  api:
+    ports: !reset []
+    volumes:
+      # The core corpus PDFs, copied to the server (see docs/DEPLOY.md) and ingested from here.
+      - ./data/corpus:/app/data/corpus:ro
+    environment:
+      ENVIRONMENT: production
+      PUBLIC_DEMO: "true"
+
+  ui:
+    ports: !reset []
+
+  caddy:
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env, e.g. medassist-yourname.duckdns.org}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      ui: { condition: service_healthy }
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -61,6 +61,18 @@ class Settings(BaseSettings):
     # The answer is still withheld if the model cannot cite anything.
     min_rerank_score: float | None = -4.0
 
+    # --- Public demo (off by default; see docs/DEPLOY.md) ---
+    # Requests carrying this token in X-Admin-Token bypass demo limits, and their uploads are
+    # protected: part of the core corpus that visitors cannot delete. Empty disables admin.
+    admin_token: SecretStr = SecretStr("")
+    public_demo: bool = False
+    demo_ask_per_ip_per_hour: int = Field(default=20, ge=1)
+    # Shared daily budget for /ask; keeps headroom under the LLM provider's free-tier quota.
+    demo_ask_per_day: int = Field(default=600, ge=1)
+    demo_uploads_per_ip_per_day: int = Field(default=3, ge=0)
+    demo_max_visitor_documents: int = Field(default=20, ge=0)
+    demo_upload_ttl_hours: float = Field(default=24, gt=0)
+
 
 @lru_cache
 def get_settings() -> Settings:

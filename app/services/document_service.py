@@ -43,7 +43,12 @@ class DocumentService:
         return name
 
     async def create(
-        self, filename: str | None, content_type: str | None, data: bytes, category: str | None
+        self,
+        filename: str | None,
+        content_type: str | None,
+        data: bytes,
+        category: str | None,
+        protected: bool = False,
     ) -> Document:
         name = self.validate_upload(filename, content_type, data)
         if category is not None and category not in ALLOWED_CATEGORIES:
@@ -67,6 +72,7 @@ class DocumentService:
                 size_bytes=len(data),
                 status=DocumentStatus.PENDING,
                 category=category or DocumentCategory.UNKNOWN.value,
+                protected=protected,
             )
         )
         log.info("document_uploaded", document_id=str(document_id), size=len(data))

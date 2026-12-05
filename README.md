@@ -163,6 +163,14 @@ The response has `status` (`answered` or `insufficient_evidence`), the `answer` 
 markers, and `citations` resolved by the application to document, section and page. Answers
 without at least one valid citation are withheld rather than returned unsupported.
 
+### Public deployment
+
+[`docs/DEPLOY.md`](docs/DEPLOY.md) deploys the stack for free on an Oracle Cloud Always Free
+server with HTTPS on a DuckDNS subdomain (`docker-compose.prod.yml` + Caddy). The public demo
+mode protects the core corpus from deletion, lets visitors upload documents that expire after
+24 hours, and rate-limits questions so the free LLM quota cannot be exhausted. Only Caddy is
+exposed to the internet.
+
 ### Troubleshooting
 
 - **`cannot stop container: permission denied` with snap Docker on Ubuntu**: the Docker snap

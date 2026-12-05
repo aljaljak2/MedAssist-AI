@@ -4,6 +4,7 @@ from frontend.api_client import ApiClient, ApiError
 from frontend.constants import CATEGORIES, MODES
 from frontend.render import answer_to_html, citation_card_html, esc
 from frontend.theme import disclaimer, hero
+from frontend.visitor import visitor_headers
 
 EXAMPLES = [
     "How does tirzepatide compare with GLP-1 receptor agonists for HbA1c reduction?",
@@ -12,7 +13,7 @@ EXAMPLES = [
     "How do hypertensive disorders of pregnancy affect later hypertension risk?",
 ]
 
-api = ApiClient()
+api = ApiClient(headers_provider=visitor_headers)
 
 
 def _use_example() -> None:

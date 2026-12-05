@@ -2,10 +2,13 @@
 
 Usage:  uv run python scripts/ingest_corpus.py [--api http://localhost:8000/api/v1]
 Categories come from scripts/corpus.json (curated), so classification does not depend on rules.
+If ADMIN_TOKEN is set (environment or .env), uploads are marked as the protected core corpus,
+which visitors of the public demo cannot delete.
 """
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -25,7 +28,9 @@ def main() -> int:
 
     categories = {d["filename"]: d["category"] for d in json.loads(MANIFEST.read_text())}
     pending: dict[str, str] = {}
-    with httpx.Client(base_url=args.api, timeout=120) as client:
+    token = os.environ.get("ADMIN_TOKEN") or _dotenv_value("ADMIN_TOKEN")
+    headers = {"X-Admin-Token": token} if token else {}
+    with httpx.Client(base_url=args.api, timeout=120, headers=headers) as client:
         for pdf in sorted(CORPUS_DIR.glob("*.pdf")):
             form = {"category": categories[pdf.name]} if pdf.name in categories else {}
             response = client.post(
@@ -56,6 +61,17 @@ def main() -> int:
     if pending:
         print(f"Timed out waiting for: {', '.join(pending.values())}")
     return 1 if (pending or failed) else 0
+
+
+def _dotenv_value(name: str) -> str | None:
+    env_file = ROOT / ".env"
+    if not env_file.exists():
+        return None
+    for line in env_file.read_text().splitlines():
+        key, sep, value = line.partition("=")
+        if sep and key.strip() == name:
+            return value.strip().strip("'\"") or None
+    return None
 
 
 if __name__ == "__main__":
