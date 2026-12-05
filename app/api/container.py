@@ -19,6 +19,8 @@ from app.retrieval.embeddings import (
     FastEmbedSparse,
     SparseEmbedder,
 )
+from app.retrieval.reranker import FastEmbedReranker, Reranker
+from app.retrieval.retriever import Retriever
 from app.retrieval.vector_store import QdrantVectorStore
 
 
@@ -31,6 +33,8 @@ class Services:
     vector_store: QdrantVectorStore
     dense: DenseEmbedder
     sparse: SparseEmbedder
+    reranker: Reranker | None
+    retriever: Retriever
     pipeline: IngestionPipeline
     http_client: httpx.AsyncClient | None
 
@@ -47,6 +51,7 @@ async def assemble_services(
     qdrant: AsyncQdrantClient,
     dense: DenseEmbedder,
     sparse: SparseEmbedder,
+    reranker: Reranker | None,
     http_client: httpx.AsyncClient | None,
 ) -> Services:
     await init_db(engine)
@@ -57,6 +62,7 @@ async def assemble_services(
     pipeline = IngestionPipeline(
         settings, session_factory, vector_store, dense, sparse, http_client=http_client
     )
+    retriever = Retriever(vector_store, dense, sparse, reranker, settings.candidate_k)
     return Services(
         settings=settings,
         engine=engine,
@@ -65,6 +71,8 @@ async def assemble_services(
         vector_store=vector_store,
         dense=dense,
         sparse=sparse,
+        reranker=reranker,
+        retriever=retriever,
         pipeline=pipeline,
         http_client=http_client,
     )
@@ -84,5 +92,6 @@ async def build_services(settings: Settings) -> Services:
         qdrant=AsyncQdrantClient(url=settings.qdrant_url),
         dense=FastEmbedDense(settings.dense_model, cache),
         sparse=FastEmbedSparse(settings.sparse_model, cache),
+        reranker=FastEmbedReranker(settings.reranker_model, cache),
         http_client=http_client,
     )

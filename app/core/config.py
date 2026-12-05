@@ -55,7 +55,7 @@ class Settings(BaseSettings):
     # --- Retrieval ---
     retrieval_mode: RetrievalMode = RetrievalMode.HYBRID_RERANK
     top_k: int = Field(default=6, ge=1, le=30)
-    candidate_k: int = Field(default=30, ge=1, le=100)
+    candidate_k: int = Field(default=20, ge=1, le=100)
     min_relevance_score: float = 0.0
 
 
