@@ -124,3 +124,26 @@ def test_selection_is_dropped_when_rows_change() -> None:
     assert not selection_is_current(["a", "b"], ["b", "a"])
     assert not selection_is_current(["a", "b", "c"], ["a", "c"])
     assert not selection_is_current(None, ["a"])
+
+
+def test_visitor_ip_is_forwarded_to_the_api(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: dict = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["ip"] = request.headers.get("X-Client-IP")
+        return httpx.Response(200, json={"status": "ok"})
+
+    original = httpx.Client
+    monkeypatch.setattr(
+        httpx, "Client", lambda **kw: original(transport=httpx.MockTransport(handler), **kw)
+    )
+    ApiClient(
+        base_url="http://api.test", headers_provider=lambda: {"X-Client-IP": "1.2.3.4"}
+    ).health()
+    assert seen["ip"] == "1.2.3.4"
+
+
+def test_visitor_headers_are_empty_outside_a_streamlit_session() -> None:
+    from frontend.visitor import visitor_headers
+
+    assert visitor_headers() == {}

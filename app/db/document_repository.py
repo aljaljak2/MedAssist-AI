@@ -1,6 +1,7 @@
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -61,6 +62,18 @@ class DocumentRepository:
             select(Document.category, func.count()).group_by(Document.category)
         )
         return {category: count for category, count in result.all()}
+
+    async def count_unprotected(self) -> int:
+        result = await self.session.execute(
+            select(func.count()).select_from(Document).where(Document.protected.is_(False))
+        )
+        return int(result.scalar_one())
+
+    async def list_unprotected_before(self, cutoff: datetime) -> Sequence[Document]:
+        result = await self.session.execute(
+            select(Document).where(Document.protected.is_(False), Document.created_at < cutoff)
+        )
+        return result.scalars().all()
 
     async def save(self, document: Document) -> Document:
         await self.session.commit()

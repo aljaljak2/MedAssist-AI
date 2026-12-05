@@ -1,5 +1,6 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
+from app.api.demo import client_ip, is_admin
 from app.api.dependencies import ServicesDep
 from app.retrieval.models import RetrievedChunk
 from app.schemas.search import ChunkOut, SearchRequest, SearchResponse
@@ -27,9 +28,11 @@ def chunk_out(hit: RetrievedChunk) -> ChunkOut:
 
 
 @router.post("/search", response_model=SearchResponse)
-async def search(request: SearchRequest, services: ServicesDep) -> SearchResponse:
+async def search(request: SearchRequest, http: Request, services: ServicesDep) -> SearchResponse:
     """Retrieve passages without generating an answer (useful for inspection and evaluation)."""
     settings = services.settings
+    if not is_admin(http, settings):
+        services.limits.check_query(client_ip(http), "search", uses_llm=False)
     result = await services.retriever.retrieve(
         request.query,
         mode=request.mode or settings.retrieval_mode,

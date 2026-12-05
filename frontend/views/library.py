@@ -5,14 +5,23 @@ from frontend.api_client import ApiClient, ApiError
 from frontend.constants import CATEGORIES, CATEGORY_SHORT
 from frontend.selection import resolve_selection, selection_is_current
 from frontend.theme import hero, note
+from frontend.visitor import visitor_headers
 
-api = ApiClient()
+api = ApiClient(headers_provider=visitor_headers)
 STATUS_LABELS = {
     "ready": "✓ Ready",
     "processing": "⏳ Processing",
     "pending": "⏳ Queued",
     "failed": "✗ Failed",
 }
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _demo_config() -> dict:
+    try:
+        return api.config()
+    except ApiError:
+        return {"public_demo": False}
 
 
 def _upload_panel() -> None:
@@ -37,10 +46,18 @@ def _upload_panel() -> None:
                     st.toast(f"Uploaded {f.name}: processing started", icon=":material/check:")
                 except ApiError as exc:
                     st.error(f"{f.name}: {exc.message}", icon=":material/error:")
-        note(
-            "Text-based PDFs only (scanned images are rejected). Use open-access literature "
-            "and <b>never upload documents containing patient information</b>."
-        )
+        config = _demo_config()
+        if config.get("public_demo"):
+            note(
+                "<b>Public demo:</b> uploads are visible to everyone and removed after "
+                f"{config['upload_ttl_hours']:g} h (max {config['uploads_per_day']} per day). "
+                "Text-based PDFs only; <b>never upload patient information</b>."
+            )
+        else:
+            note(
+                "Text-based PDFs only (scanned images are rejected). Use open-access literature "
+                "and <b>never upload documents containing patient information</b>."
+            )
 
 
 def _table_key() -> str:
@@ -89,6 +106,7 @@ def _live_library() -> None:
             {
                 "id": d["id"],
                 "Status": STATUS_LABELS.get(d["status"], d["status"]),
+                "Source": "\U0001f512 Corpus" if d.get("protected") else "Visitor",
                 "Title": d["title"] or d["filename"],
                 "Type": CATEGORY_SHORT.get(d["category"], "Other"),
                 "Year": d["year"],
@@ -100,6 +118,9 @@ def _live_library() -> None:
     )
     if not table["Problem"].any():
         table = table.drop(columns="Problem")
+    demo = bool(_demo_config().get("public_demo"))
+    if not demo:
+        table = table.drop(columns="Source")
     ids = table["id"].tolist()
     if st.session_state.get("library_selected") and not selection_is_current(
         st.session_state.get("library_ids_at_selection"), ids
@@ -120,6 +141,9 @@ def _live_library() -> None:
             "Year": st.column_config.NumberColumn(format="%d", width="small"),
             "Passages": st.column_config.NumberColumn(width="small"),
             "Status": st.column_config.TextColumn(width="small"),
+            "Source": st.column_config.TextColumn(
+                width="small", help="Core corpus documents are protected in the public demo."
+            ),
         },
         on_select=lambda: _on_select(key),
         selection_mode="single-row",
@@ -130,6 +154,12 @@ def _live_library() -> None:
     if not selected_id:
         return
     title = table.loc[table["id"] == selected_id, "Title"].iloc[0]
+    if demo and table.loc[table["id"] == selected_id, "Source"].iloc[0] != "Visitor":
+        st.caption(
+            f"\u201c{title[:60]}\u201d is part of the core corpus, which is protected in the "
+            "public demo."
+        )
+        return
     with st.popover(f"Remove \u201c{title[:60]}\u201d", icon=":material/delete:"):
         st.write("This deletes the PDF and its indexed passages. It cannot be undone.")
         if st.button("Delete permanently", type="primary"):

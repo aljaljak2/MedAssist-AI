@@ -1,0 +1,31 @@
+# Public entry point: HTTPS certificates are obtained and renewed automatically for $DOMAIN.
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# The REST API and its interactive docs are public. The visitor address the demo's rate
+	# limits use is always set here (never taken from the client), and the admin header is
+	# stripped: admin tasks run inside the server with `docker compose exec`.
+	@api path /api/* /docs /docs/* /redoc /openapi.json
+	handle @api {
+		request_body {
+			max_size 31MB
+		}
+		reverse_proxy api:8000 {
+			header_up X-Client-IP {remote_host}
+			header_up -X-Admin-Token
+		}
+	}
+
+	# Everything else is the Streamlit UI (Caddy proxies its WebSocket and replaces any
+	# client-supplied X-Forwarded-For with the real visitor address).
+	handle {
+		reverse_proxy ui:8501
+	}
+}

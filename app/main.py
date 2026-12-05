@@ -1,3 +1,5 @@
+import asyncio
+import contextlib
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
@@ -8,6 +10,7 @@ from app.api.errors import register_error_handlers
 from app.api.routes import ask, documents, health, search
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
+from app.services.cleanup import purge_loop
 
 API_PREFIX = "/api/v1"
 
@@ -22,9 +25,14 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        app.state.services = await services_factory(settings)
+        services = app.state.services = await services_factory(settings)
+        purge = asyncio.create_task(purge_loop(services)) if settings.public_demo else None
         yield
-        await app.state.services.close()
+        if purge is not None:
+            purge.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await purge
+        await services.close()
 
     app = FastAPI(
         title=settings.app_name,

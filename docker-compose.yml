@@ -3,7 +3,7 @@ services:
     image: postgres:17-alpine
     environment:
       POSTGRES_USER: medassist
-      POSTGRES_PASSWORD: medassist
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-medassist}
       POSTGRES_DB: medassist
     ports: ["5432:5432"]
     volumes: [postgres_data:/var/lib/postgresql/data]
@@ -30,7 +30,7 @@ services:
     build: .
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+asyncpg://medassist:medassist@postgres:5432/medassist
+      DATABASE_URL: postgresql+asyncpg://medassist:${POSTGRES_PASSWORD:-medassist}@postgres:5432/medassist
       QDRANT_URL: http://qdrant:6333
       EMBEDDING_CACHE_DIR: /models
       LOG_JSON: "true"

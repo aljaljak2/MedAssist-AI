@@ -19,6 +19,7 @@ class DocumentOut(BaseModel):
     category: str
     page_count: int | None
     chunk_count: int | None
+    protected: bool
     size_bytes: int
     created_at: datetime
 

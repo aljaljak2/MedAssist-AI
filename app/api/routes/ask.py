@@ -1,5 +1,6 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
+from app.api.demo import client_ip, is_admin
 from app.api.dependencies import ServicesDep
 from app.api.errors import UpstreamError
 from app.api.routes.search import chunk_out
@@ -31,13 +32,15 @@ def citation_out(citation: Citation) -> CitationOut:
 
 
 @router.post("/ask", response_model=AskResponse)
-async def ask(request: AskRequest, services: ServicesDep) -> AskResponse:
+async def ask(request: AskRequest, http: Request, services: ServicesDep) -> AskResponse:
     """Answer a question from the indexed literature, with citations resolved to page level.
 
     If the retrieved passages do not support an answer, ``status`` is
     ``insufficient_evidence`` and no answer is generated from model knowledge.
     """
     settings = services.settings
+    if not is_admin(http, settings):
+        services.limits.check_query(client_ip(http), "ask", uses_llm=True)
     try:
         result = await services.answer_service.answer(
             request.question,

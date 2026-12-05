@@ -2,7 +2,7 @@ import uuid
 from datetime import UTC, datetime
 from enum import StrEnum
 
-from sqlalchemy import JSON, DateTime, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -39,6 +39,8 @@ class Document(Base):
 
     page_count: Mapped[int | None] = mapped_column(Integer, default=None)
     chunk_count: Mapped[int | None] = mapped_column(Integer, default=None)
+    # Core corpus uploaded by the admin: visitors cannot delete it in the public demo.
+    protected: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
