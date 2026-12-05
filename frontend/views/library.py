@@ -3,6 +3,7 @@ import streamlit as st
 
 from frontend.api_client import ApiClient, ApiError
 from frontend.constants import CATEGORIES, CATEGORY_SHORT
+from frontend.selection import resolve_selection, selection_is_current
 from frontend.theme import hero, note
 
 api = ApiClient()
@@ -40,6 +41,25 @@ def _upload_panel() -> None:
             "Text-based PDFs only (scanned images are rejected). Use open-access literature "
             "and <b>never upload documents containing patient information</b>."
         )
+
+
+def _table_key() -> str:
+    # Changing the key is the only way to clear a dataframe selection in Streamlit.
+    return f"library_table_{st.session_state.get('library_table_version', 0)}"
+
+
+def _clear_selection() -> None:
+    st.session_state.library_table_version = st.session_state.get("library_table_version", 0) + 1
+    st.session_state.library_selected = None
+    st.session_state.library_ids_at_selection = None
+
+
+def _on_select(key: str) -> None:
+    """Resolve the clicked row to a document id against the rows the user actually saw."""
+    rows = st.session_state[key].selection.rows
+    shown = st.session_state.get("library_ids_shown", [])
+    st.session_state.library_selected = resolve_selection(rows, shown)
+    st.session_state.library_ids_at_selection = list(shown)
 
 
 @st.fragment(run_every=4)
@@ -80,7 +100,16 @@ def _live_library() -> None:
     )
     if not table["Problem"].any():
         table = table.drop(columns="Problem")
-    selection = st.dataframe(
+    ids = table["id"].tolist()
+    if st.session_state.get("library_selected") and not selection_is_current(
+        st.session_state.get("library_ids_at_selection"), ids
+    ):
+        # Rows changed since the click (refresh, re-sort, upload): never act on a stale position.
+        _clear_selection()
+    st.session_state.library_ids_shown = ids
+
+    key = _table_key()
+    st.dataframe(
         table,
         hide_index=True,
         width="stretch",
@@ -92,22 +121,26 @@ def _live_library() -> None:
             "Passages": st.column_config.NumberColumn(width="small"),
             "Status": st.column_config.TextColumn(width="small"),
         },
-        on_select="rerun",
+        on_select=lambda: _on_select(key),
         selection_mode="single-row",
-        key="library_table",
+        key=key,
     )
-    rows = selection.selection.rows if selection else []
-    if rows:
-        doc = table.iloc[rows[0]]
-        with st.popover(f"Remove “{doc['Title'][:60]}”", icon=":material/delete:"):
-            st.write("This deletes the PDF and its indexed passages. It cannot be undone.")
-            if st.button("Delete permanently", type="primary"):
-                try:
-                    api.delete_document(doc["id"])
-                    st.toast("Document removed", icon=":material/delete:")
-                    st.rerun()
-                except ApiError as exc:
-                    st.error(exc.message)
+
+    selected_id = st.session_state.get("library_selected")
+    if not selected_id:
+        return
+    title = table.loc[table["id"] == selected_id, "Title"].iloc[0]
+    with st.popover(f"Remove \u201c{title[:60]}\u201d", icon=":material/delete:"):
+        st.write("This deletes the PDF and its indexed passages. It cannot be undone.")
+        if st.button("Delete permanently", type="primary"):
+            try:
+                api.delete_document(selected_id)
+            except ApiError as exc:
+                st.error(exc.message)
+                return
+            _clear_selection()
+            st.toast("Document removed", icon=":material/delete:")
+            st.rerun()
 
 
 hero(

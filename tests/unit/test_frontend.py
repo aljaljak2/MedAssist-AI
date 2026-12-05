@@ -99,3 +99,28 @@ def test_ask_sends_only_set_options(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     ApiClient(base_url="http://api.test").ask("q?", mode="hybrid")
     assert seen == {"question": "q?", "filters": {}, "mode": "hybrid"}
+
+
+def test_selection_resolves_position_to_document_id() -> None:
+    from frontend.selection import resolve_selection
+
+    assert resolve_selection([1], ["a", "b", "c"]) == "b"
+    assert resolve_selection([], ["a"]) is None
+
+
+def test_selection_out_of_range_is_ignored_not_a_crash() -> None:
+    # The reported bug: last row selected, document deleted, table now one row shorter.
+    from frontend.selection import resolve_selection
+
+    assert resolve_selection([10], ["a"] * 10) is None
+    assert resolve_selection([-1], ["a"]) is None
+
+
+def test_selection_is_dropped_when_rows_change() -> None:
+    # A re-sort (e.g. a title filled in after processing) must never retarget a delete.
+    from frontend.selection import selection_is_current
+
+    assert selection_is_current(["a", "b"], ["a", "b"])
+    assert not selection_is_current(["a", "b"], ["b", "a"])
+    assert not selection_is_current(["a", "b", "c"], ["a", "c"])
+    assert not selection_is_current(None, ["a"])
