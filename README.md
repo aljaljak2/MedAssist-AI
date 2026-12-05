@@ -54,7 +54,28 @@ flowchart LR
     API <--> PG[("PostgreSQL<br/>documents, status, metadata")]
     P5 --> QD[("Qdrant<br/>dense + sparse vectors, payload")]
     Q2 <--> QD
+
+    classDef client fill:#193238,stroke:#193238,color:#FFFFFF
+    classDef api fill:#176B6B,stroke:#145A5A,color:#FFFFFF
+    classDef step fill:#DCEFF1,stroke:#2F8F8B,color:#193238
+    classDef gate fill:#FFF4D6,stroke:#B7791F,color:#5C3D00
+    classDef ok fill:#D8F0E3,stroke:#2F855A,color:#1C4532
+    classDef refuse fill:#FBE3E1,stroke:#C0504D,color:#63171B
+    classDef store fill:#145A5A,stroke:#0E4444,color:#FFFFFF
+    class UI client
+    class API api
+    class P1,P2,P3,P4,P5,Q1,Q2,Q3,Q5 step
+    class Q4,Q6 gate
+    class R2 ok
+    class R1 refuse
+    class PG,QD store
+    style ingest fill:transparent,stroke:#2F8F8B,stroke-width:2px
+    style answer fill:transparent,stroke:#2F8F8B,stroke-width:2px
+    linkStyle default stroke:#7A8F94,stroke-width:1.5px
 ```
+
+Light teal: processing steps · amber: checks that can stop an answer · green / red:
+outcomes · dark teal: services and data stores.
 
 **Ingestion.** An upload is validated (PDF only, 30 MB limit), deduplicated by SHA-256 (a
 repeat returns `409`), stored, and answered with `202 Accepted`. Processing runs in the
