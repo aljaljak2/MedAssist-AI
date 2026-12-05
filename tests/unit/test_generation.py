@@ -44,6 +44,14 @@ def test_invalid_citations_are_removed() -> None:
     assert [c.source_index for c in resolved.citations] == [2, 1]
 
 
+def test_gpt_oss_lenticular_citations_are_normalized() -> None:
+    text = "HbA1c fell \u30101\u2020L9-L12\u3011\u30103\u2020L1-L3\u3011. Similar \u30102, 9\u3011."
+    resolved = resolve_citations(text, SOURCES)
+    assert resolved.text == "HbA1c fell [1][2]. Similar [3]."
+    assert [c.source_index for c in resolved.citations] == [1, 3, 2]
+    assert resolved.invalid_markers == 1
+
+
 def test_no_markers_means_no_citations() -> None:
     resolved = resolve_citations("An answer with no support.", SOURCES)
     assert resolved.citations == []
