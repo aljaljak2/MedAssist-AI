@@ -18,10 +18,91 @@ that are resolved by application code, never invented by the LLM.
 | LLM | Any OpenAI-compatible API: Groq free tier (`gpt-oss-120b`) by default, Ollama for fully local |
 | PDF | PyMuPDF |
 | UI | Streamlit (custom theme), Altair |
-| Tooling | uv, ruff, pytest, Docker Compose |
+| Tooling | uv, ruff, mypy, pytest, Docker Compose, GitHub Actions CI |
 
 No LangChain: retrieval, reranking, prompting and citation handling are small explicit modules
 behind interfaces, so each part is testable and swappable.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI["Streamlit UI<br/>Ask · Library · Evaluation"] -->|HTTP| API["FastAPI<br/>/api/v1"]
+
+    subgraph ingest["Ingestion (background task)"]
+        direction TB
+        P1["Parse PDF<br/>PyMuPDF, per page"] --> P2["Metadata<br/>PDF info + Crossref DOI"]
+        P2 --> P3["Classify<br/>guideline · review · research"]
+        P3 --> P4["Section-aware chunking<br/>350 tokens, 50 overlap, page spans"]
+        P4 --> P5["Embed<br/>bge-base dense + BM25 sparse"]
+    end
+
+    subgraph answer["Question answering"]
+        direction TB
+        Q1["Embed question<br/>dense + sparse"] --> Q2["Hybrid search<br/>RRF fusion, 20 candidates"]
+        Q2 --> Q3["Rerank<br/>cross-encoder"]
+        Q3 --> Q4{"Relevance gate<br/>best score ≥ -4?"}
+        Q4 -->|no| R1["insufficient_evidence<br/>no LLM call"]
+        Q4 -->|yes| Q5["LLM on numbered passages<br/>Groq gpt-oss-120b"]
+        Q5 --> Q6{"Valid citations?"}
+        Q6 -->|no| R1
+        Q6 -->|yes| R2["answered<br/>citations resolved to doc, section, page"]
+    end
+
+    API -->|"upload: 202 Accepted"| ingest
+    API -->|ask| answer
+    API <--> PG[("PostgreSQL<br/>documents, status, metadata")]
+    P5 --> QD[("Qdrant<br/>dense + sparse vectors, payload")]
+    Q2 <--> QD
+```
+
+**Ingestion.** An upload is validated (PDF only, 30 MB limit), deduplicated by SHA-256 (a
+repeat returns `409`), stored, and answered with `202 Accepted`. Processing runs in the
+background and moves the document through `pending → processing → ready | failed`, which the
+Library page shows live. Chunks never cross a section boundary and record the pages they
+span, so every citation can point to an exact page. Point ids are deterministic, so
+re-ingesting a document overwrites its vectors instead of duplicating them.
+
+**Answering.** The question is searched with dense and BM25 vectors in one Qdrant query
+(Reciprocal Rank Fusion server-side), the 20 candidates are reranked by a cross-encoder, and
+the top passages go to the LLM as numbered, untrusted sources. The model cites them as `[n]`;
+application code maps each number back to the document, section and page. The LLM never
+writes a reference itself.
+
+**Design decisions**
+
+- **Withhold rather than guess.** An answer with no valid citation is not returned, and a
+  model that declines (`INSUFFICIENT_EVIDENCE`) is respected. For a clinical audience a clear
+  "not enough evidence" is safer than a fluent unsupported answer.
+- **Relevance gate before the LLM.** If the best reranked passage scores below `-4`, the
+  question is refused without an LLM call. The threshold comes from a sweep on the evaluation
+  set: it refuses 5 of 6 out-of-scope questions and no in-scope ones, and saves rate-limited
+  LLM calls.
+- **Hybrid search by default.** The evaluation showed BM25 adds the exact terms dense
+  embeddings blur (drug names, trial acronyms, numbers): MRR 0.62 → 0.74 at no latency cost.
+- **Zero running cost.** Embeddings and reranking run locally on CPU (ONNX via fastembed); the
+  LLM is any OpenAI-compatible endpoint, Groq's free tier by default or Ollama fully offline.
+- **No framework.** Retrieval, prompting and citation handling are small modules behind
+  interfaces, tested with fakes: the 90+ tests need no services, models or API keys.
+- **Untrusted text stays untrusted.** Passages are wrapped as data in the prompt (with an
+  instruction to ignore directions inside them), and LLM output and document text are
+  HTML-escaped in the UI before any formatting.
+
+### Project layout
+
+```
+app/
+  api/          FastAPI routes, error envelope, dependency container
+  ingestion/    PDF parsing, metadata, classification, chunking, pipeline
+  retrieval/    embeddings, Qdrant store, reranker, retriever (3 modes)
+  generation/   LLM client, prompts, citation parsing, answer service
+  evaluation/   gold dataset, metrics, runner, Markdown report
+  db/ services/ schemas/ core/
+frontend/       Streamlit UI (a separate client of the API, never imports app/)
+scripts/        download_corpus, ingest_corpus, evaluate
+evaluation/     questions.json and the latest results
+tests/          unit + integration (in-memory Qdrant, SQLite, fake models and LLM)
+```
 
 ## Quick start
 
@@ -68,7 +149,10 @@ without at least one valid citation are withheld rather than returned unsupporte
   running containers (seen on Ubuntu 26.04; not specific to this project, and a daemon restart
   does not fix it). Docker's official apt packages do not have this problem. With the snap, a
   service can still be stopped gracefully from inside its own container:
-  `docker update --restart=no <container> && docker exec <container> kill -TERM 1`.
+  `docker update --restart=no <container> && docker exec <container> sh -c 'kill -TERM 1'`
+  (through the shell, because slim images have no `kill` program). If a failed
+  `docker compose up` left a container named `<id>_<name>` in the Created state, remove it
+  with `docker rm` before retrying.
   Do not use `aa-remove-unknown` on snap systems: it unloads every snap's AppArmor profile.
 
 ## Web UI
@@ -138,4 +222,3 @@ Limitations: 30 questions written by the developer from the corpus, so absolute 
 optimistic and differences between modes of a few points are within noise. Fact recall is a
 string check, not a judgment of correctness.
 
-_Work in progress: architecture diagram will follow._
