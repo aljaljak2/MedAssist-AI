@@ -3,11 +3,12 @@
 import logging
 
 import structlog
+from structlog.typing import EventDict, WrappedLogger
 
 SENSITIVE_KEYS = {"api_key", "llm_api_key", "authorization", "password", "secret", "token"}
 
 
-def _redact(_logger: object, _method: str, event_dict: dict) -> dict:
+def _redact(_logger: WrappedLogger, _method: str, event_dict: EventDict) -> EventDict:
     for key in list(event_dict):
         if key.lower() in SENSITIVE_KEYS:
             event_dict[key] = "***"

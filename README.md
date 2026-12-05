@@ -25,16 +25,32 @@ behind interfaces, so each part is testable and swappable.
 
 ## Quick start
 
+### Run everything with Docker
+
 ```bash
-cp .env.example .env            # add LLM_API_KEY (free Groq key) or point to Ollama
-uv sync --all-groups
-docker compose up -d postgres qdrant
-uv run python scripts/download_corpus.py   # CC BY evaluation corpus -> data/corpus/
-uv run uvicorn app.main:app --reload       # http://localhost:8000/docs
-uv run pytest
+cp .env.example .env                          # add LLM_API_KEY (free Groq key) or point to Ollama
+docker compose up -d --build                  # Postgres, Qdrant, API (:8000), UI (:8501)
+uv run python scripts/download_corpus.py      # CC BY corpus -> data/corpus/ (10 PDFs)
+uv run python scripts/ingest_corpus.py        # upload through the API and wait until indexed
 ```
 
-Ask a question (after documents are ingested):
+Open http://localhost:8501 for the UI or http://localhost:8000/docs for the API. The first
+start downloads ~0.5 GB of embedding and reranker models into `data/models/` (cached for
+later runs), so the API can take a few minutes to become healthy. All services restart
+automatically; data lives in named volumes and survives `docker compose down` (add `-v` to
+wipe it).
+
+### Local development
+
+```bash
+uv sync --all-groups
+docker compose up -d postgres qdrant
+uv run uvicorn app.main:app --reload          # http://localhost:8000/docs
+uv run streamlit run frontend/streamlit_app.py
+uv run pytest                                 # no services, models or API keys needed
+```
+
+### Ask a question
 
 ```bash
 curl -s localhost:8000/api/v1/ask -H 'Content-Type: application/json' \
@@ -45,7 +61,15 @@ The response has `status` (`answered` or `insufficient_evidence`), the `answer` 
 markers, and `citations` resolved by the application to document, section and page. Answers
 without at least one valid citation are withheld rather than returned unsupported.
 
-Full stack in containers: `docker compose up --build` (API on :8000, UI on :8501).
+### Troubleshooting
+
+- **`cannot stop container: permission denied` with snap Docker on Ubuntu**: the Docker snap
+  (29.8) and AppArmor 5 disagree about signal permissions, so Docker cannot stop or recreate
+  running containers (seen on Ubuntu 26.04; not specific to this project, and a daemon restart
+  does not fix it). Docker's official apt packages do not have this problem. With the snap, a
+  service can still be stopped gracefully from inside its own container:
+  `docker update --restart=no <container> && docker exec <container> kill -TERM 1`.
+  Do not use `aa-remove-unknown` on snap systems: it unloads every snap's AppArmor profile.
 
 ## Web UI
 
@@ -114,4 +138,4 @@ Limitations: 30 questions written by the developer from the corpus, so absolute 
 optimistic and differences between modes of a few points are within noise. Fact recall is a
 string check, not a judgment of correctness.
 
-_Work in progress: architecture diagram and Docker instructions will follow._
+_Work in progress: architecture diagram will follow._
