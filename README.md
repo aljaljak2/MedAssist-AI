@@ -14,8 +14,8 @@ that are resolved by application code, never invented by the LLM.
 |---|---|
 | API | FastAPI, Pydantic v2, SQLAlchemy 2 (async), PostgreSQL |
 | Vector store | Qdrant (dense + sparse BM25 vectors, RRF fusion) |
-| Embeddings / reranking | fastembed (local ONNX on CPU): `bge-small-en-v1.5`, BM25, `bge-reranker-base` |
-| LLM | Any OpenAI-compatible API: Groq free tier by default, Ollama for fully local |
+| Embeddings / reranking | fastembed (local ONNX on CPU): `bge-base-en-v1.5`, BM25, `ms-marco-MiniLM-L-12-v2` |
+| LLM | Any OpenAI-compatible API: Groq free tier (`gpt-oss-120b`) by default, Ollama for fully local |
 | PDF | PyMuPDF |
 | UI | Streamlit |
 | Tooling | uv, ruff, pytest, Docker Compose |
@@ -33,6 +33,17 @@ uv run python scripts/download_corpus.py   # CC BY evaluation corpus -> data/cor
 uv run uvicorn app.main:app --reload       # http://localhost:8000/docs
 uv run pytest
 ```
+
+Ask a question (after documents are ingested):
+
+```bash
+curl -s localhost:8000/api/v1/ask -H 'Content-Type: application/json' \
+  -d '{"question": "How does tirzepatide compare with GLP-1 receptor agonists for HbA1c?"}'
+```
+
+The response has `status` (`answered` or `insufficient_evidence`), the `answer` with `[n]`
+markers, and `citations` resolved by the application to document, section and page. Answers
+without at least one valid citation are withheld rather than returned unsupported.
 
 Full stack in containers: `docker compose up --build` (API on :8000, UI on :8501).
 

@@ -5,7 +5,7 @@ from fastapi import FastAPI
 
 from app.api.container import Services, build_services
 from app.api.errors import register_error_handlers
-from app.api.routes import documents, health, search
+from app.api.routes import ask, documents, health, search
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 
@@ -30,7 +30,7 @@ def create_app(
         title=settings.app_name,
         version="0.1.0",
         description=(
-            "Evidence-grounded medical knowledge retrieval for healthcare professionals. "
+            "Evidence-grounded medical question answering for healthcare professionals. "
             "Research support only: not a diagnostic or prescribing tool."
         ),
         lifespan=lifespan,
@@ -39,6 +39,7 @@ def create_app(
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(documents.router, prefix=API_PREFIX)
     app.include_router(search.router, prefix=API_PREFIX)
+    app.include_router(ask.router, prefix=API_PREFIX)
     return app
 
 

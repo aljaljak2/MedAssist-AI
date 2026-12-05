@@ -12,6 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
 from app.db.session import create_engine, create_session_factory, init_db
+from app.generation.answer_service import AnswerService
+from app.generation.llm import LLMClient, OpenAICompatibleLLM
 from app.ingestion.pipeline import IngestionPipeline
 from app.retrieval.embeddings import (
     DenseEmbedder,
@@ -35,10 +37,13 @@ class Services:
     sparse: SparseEmbedder
     reranker: Reranker | None
     retriever: Retriever
+    llm: LLMClient
+    answer_service: AnswerService
     pipeline: IngestionPipeline
     http_client: httpx.AsyncClient | None
 
     async def close(self) -> None:
+        await self.llm.close()
         if self.http_client is not None:
             await self.http_client.aclose()
         await self.qdrant.close()
@@ -52,6 +57,7 @@ async def assemble_services(
     dense: DenseEmbedder,
     sparse: SparseEmbedder,
     reranker: Reranker | None,
+    llm: LLMClient,
     http_client: httpx.AsyncClient | None,
 ) -> Services:
     await init_db(engine)
@@ -63,6 +69,7 @@ async def assemble_services(
         settings, session_factory, vector_store, dense, sparse, http_client=http_client
     )
     retriever = Retriever(vector_store, dense, sparse, reranker, settings.candidate_k)
+    answer_service = AnswerService(retriever, llm, settings.min_rerank_score)
     return Services(
         settings=settings,
         engine=engine,
@@ -73,6 +80,8 @@ async def assemble_services(
         sparse=sparse,
         reranker=reranker,
         retriever=retriever,
+        llm=llm,
+        answer_service=answer_service,
         pipeline=pipeline,
         http_client=http_client,
     )
@@ -93,5 +102,13 @@ async def build_services(settings: Settings) -> Services:
         dense=FastEmbedDense(settings.dense_model, cache),
         sparse=FastEmbedSparse(settings.sparse_model, cache),
         reranker=FastEmbedReranker(settings.reranker_model, cache),
+        llm=OpenAICompatibleLLM(
+            base_url=settings.llm_base_url,
+            api_key=settings.llm_api_key.get_secret_value(),
+            model=settings.llm_model,
+            temperature=settings.llm_temperature,
+            max_tokens=settings.llm_max_tokens,
+            timeout_s=settings.llm_timeout_s,
+        ),
         http_client=http_client,
     )

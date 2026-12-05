@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     # --- LLM (any OpenAI-compatible API: Groq, Ollama, OpenAI, ...) ---
     llm_base_url: str = "https://api.groq.com/openai/v1"
     llm_api_key: SecretStr = SecretStr("")
-    llm_model: str = "llama-3.3-70b-versatile"
+    llm_model: str = "openai/gpt-oss-120b"
     llm_temperature: float = 0.0
     llm_max_tokens: int = 1200
     llm_timeout_s: float = 60.0
@@ -56,7 +56,9 @@ class Settings(BaseSettings):
     retrieval_mode: RetrievalMode = RetrievalMode.HYBRID_RERANK
     top_k: int = Field(default=6, ge=1, le=30)
     candidate_k: int = Field(default=20, ge=1, le=100)
-    min_relevance_score: float = 0.0
+    # Cross-encoder score below which a passage is not shown to the LLM (hybrid_rerank only).
+    # None disables the gate; the answer is still withheld if the model cannot cite anything.
+    min_rerank_score: float | None = None
 
 
 @lru_cache
