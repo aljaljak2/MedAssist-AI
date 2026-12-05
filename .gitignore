@@ -12,6 +12,7 @@ htmlcov/
 data/*
 !data/.gitkeep
 evaluation/results/*.json
+!evaluation/results/latest.json
 
 .idea/
 .vscode/

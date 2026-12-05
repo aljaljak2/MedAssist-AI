@@ -17,7 +17,7 @@ that are resolved by application code, never invented by the LLM.
 | Embeddings / reranking | fastembed (local ONNX on CPU): `bge-base-en-v1.5`, BM25, `ms-marco-MiniLM-L-12-v2` |
 | LLM | Any OpenAI-compatible API: Groq free tier (`gpt-oss-120b`) by default, Ollama for fully local |
 | PDF | PyMuPDF |
-| UI | Streamlit |
+| UI | Streamlit (custom theme), Altair |
 | Tooling | uv, ruff, pytest, Docker Compose |
 
 No LangChain: retrieval, reranking, prompting and citation handling are small explicit modules
@@ -46,6 +46,29 @@ markers, and `citations` resolved by the application to document, section and pa
 without at least one valid citation are withheld rather than returned unsupported.
 
 Full stack in containers: `docker compose up --build` (API on :8000, UI on :8501).
+
+## Web UI
+
+```bash
+uv run streamlit run frontend/streamlit_app.py   # http://localhost:8501 (API must be running)
+```
+
+![Ask: a grounded answer with page-level citations](docs/screenshots/ask.png)
+
+- **Ask**: answers render with numbered citation chips that jump to source cards (title,
+  authors, journal, section, page, DOI) with the exact cited passage. When the evidence is
+  insufficient the UI says so instead of showing an answer. Links like `/?q=<question>` are
+  shareable and re-run the question.
+- **Library**: upload PDFs, watch processing status update live, remove documents.
+- **Evaluation**: the latest evaluation run, with retrieval modes compared on one chart.
+
+The UI is a separate client of the public API (`frontend/` never imports `app/`). LLM output
+and document text are treated as untrusted: they are HTML-escaped before any formatting, so
+neither can inject markup into the page.
+
+| Library | Evaluation |
+|---|---|
+| ![Library](docs/screenshots/library.png) | ![Evaluation](docs/screenshots/evaluation.png) |
 
 ## Evaluation
 
@@ -91,4 +114,4 @@ Limitations: 30 questions written by the developer from the corpus, so absolute 
 optimistic and differences between modes of a few points are within noise. Fact recall is a
 string check, not a judgment of correctness.
 
-_Work in progress: architecture diagram, UI and Docker instructions will follow._
+_Work in progress: architecture diagram and Docker instructions will follow._
