@@ -8,6 +8,8 @@ that are resolved by application code, never invented by the LLM.
 > **Research support tool, not a clinical decision-maker.** It does not diagnose, prescribe or
 > give individualized treatment advice, and must not be used with patient-identifiable data.
 
+![MedAssist AI demo: asking a clinical question, a grounded answer with page-level citations, the cited source passage, and the evaluation results](docs/demo.gif)
+
 ## Stack
 
 | Concern | Choice |
