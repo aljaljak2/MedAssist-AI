@@ -251,3 +251,8 @@ Limitations: 30 questions written by the developer from the corpus, so absolute 
 optimistic and differences between modes of a few points are within noise. Fact recall is a
 string check, not a judgment of correctness.
 
+## License
+
+The code is released under the [MIT License](LICENSE) © 2026 Ali Ljaljak. The evaluation corpus
+is not part of this repository: the papers are downloaded separately and keep their own
+Creative Commons (CC BY) licenses.
